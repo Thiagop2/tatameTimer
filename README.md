@@ -2,7 +2,7 @@
 
 Cronômetro para treinos de jiu-jitsu. Você escolhe quantos rounds, quanto tempo de luta e de descanso, e o app avisa com sinal de luta quando começar e terminar cada round.
 
-## 👉 [Abrir o Tatame Timer](https://thiagop2.github.io/TatameTimer/)
+## 👉 [Abrir o Tatame Timer](https://thiagop2.github.io/tatameTimer/)
 
 
 Funciona direto no navegador do celular ou do computador. Não precisa instalar nada, criar conta ou ter internet depois de aberto.
