@@ -39,6 +39,8 @@ button.sm{padding:8px 12px;min-height:40px;font-size:15px}
 .tog input{width:22px;height:22px}
 select{font:600 16px Barlow,system-ui,sans-serif;background:#0000003a;color:var(--fg);border:2px solid var(--fg);border-radius:8px;padding:8px;min-height:40px}
 option{color:#10233f}
+.tone{flex-wrap:wrap}.tone .step{flex:1 1 100%;gap:10px}.tone select{flex:1;min-width:0}
+#tst{width:auto;min-width:96px;padding:0 18px;font-size:17px;flex:none;white-space:nowrap}
 .tot{color:var(--mut);margin-top:10px}
 .top{display:flex;justify-content:space-between;align-items:center}
 .hint{color:var(--mut);font-size:14px;text-align:center;margin-top:14px}
@@ -65,7 +67,7 @@ body.run .panel{display:none}
   <div class="presets" id="pre"></div>
   <div id="rows"></div>
   <div class="row"><label for="snd">Som</label><span class="tog"><input type="checkbox" id="snd"></span></div>
-  <div class="row"><label for="tone">Sinal de luta</label><span class="step"><select id="tone"><option value="bell">Sino de boxe</option><option value="gong">Gongo</option><option value="horn">Buzina de MMA</option></select><button class="sm" id="tst">Testar</button></span></div>
+  <div class="row tone"><label for="tone">Sinal de luta</label><span class="step"><select id="tone"><option value="bell">Sino de boxe</option><option value="gong">Gongo</option><option value="horn">Buzina de MMA</option></select><button class="sm" id="tst">Testar</button></span></div>
   <div class="row"><label for="vib">Vibração</label><span class="tog"><input type="checkbox" id="vib"></span></div>
   <div class="tot" id="tot"></div>
  </section>
@@ -110,6 +112,16 @@ function strike(kind,t){
  var gong=kind==="gong",base=gong?140:900,P=gong?[1,1.5,2.02,2.76,4.1]:[1,2,2.76,5.4,8.9],d=gong?3:1.6;
  P.forEach(function(r,i){tone(base*r,t,d/(1+i*.5),"sine",.45/(i+1))});
 }
+var keep=null;
+function wavUri(){var n=8000,b=new Uint8Array(44+n),d=new DataView(b.buffer),i,s="";function w(o,t){for(var k=0;k<t.length;k++)b[o+k]=t.charCodeAt(k)}
+ w(0,"RIFF");d.setUint32(4,36+n,true);w(8,"WAVEfmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,"data");d.setUint32(40,n,true);
+ for(i=0;i<n;i++)b[44+i]=128+(i%2);
+ for(i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return "data:audio/wav;base64,"+btoa(s)}
+function unlockAudio(){
+ try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+ try{if(!keep){keep=new Audio(wavUri());keep.loop=true;keep.setAttribute("playsinline","")}var r=keep.play();if(r&&r.catch)r.catch(function(){})}catch(e){}
+}
+function testSound(){unlockAudio();signal(1);setTimeout(function(){if(!st.run&&keep)try{keep.pause()}catch(e){}},3000)}
 function signal(n){if(!S.snd)return;try{
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
  if(ac.state==="suspended")ac.resume();
@@ -139,7 +151,7 @@ function loop(){
  var sec=Math.ceil(st.left);
  if(sec!==st.lastSec){
   st.lastSec=sec;
-  if(sec>0&&sec<=3&&st.p!=="done"){beep(660,.15,.25);buzz(60)}
+  if(sec>0&&sec<=((st.p==="prep"||st.p==="rest")?5:3)&&st.p!=="done"){beep(660,.15,.25);buzz(60)}
   if(st.p==="round"&&S.warn&&sec===S.warn&&S.warn<S.round&&!st.warned){st.warned=true;beep(740,.2);setTimeout(function(){beep(740,.2)},260);buzz([100,80,100])}
  }
  if(st.left<=0){next()}
@@ -163,11 +175,12 @@ function draw(){
  $("go").textContent=st.run?"Pausar":(p==="idle"||p==="done"?"Iniciar":"Continuar");
  document.title=st.run?fmt(st.left)+" · "+name:"Tatame Timer";
 }
-function stop(){st.run=false;clearInterval(tick);tick=null;if(wl){try{wl.release()}catch(e){}wl=null}}
+function stop(){st.run=false;clearInterval(tick);tick=null;if(keep)try{keep.pause()}catch(e){}if(wl){try{wl.release()}catch(e){}wl=null}}
 async function lock(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}}
 function toggle(){
  if(st.run){st.run=false;st.pause=st.end-Date.now();clearInterval(tick);draw();return}
  if(ac&&ac.state==="suspended")ac.resume();
+ unlockAudio();
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
  if(st.p==="idle"||st.p==="done"){
   st.r=1;
@@ -207,8 +220,8 @@ document.addEventListener("click",function(e){
 $("go").onclick=toggle;$("rs").onclick=reset;$("sk").onclick=skip;
 $("snd").onchange=function(){S.snd=this.checked;save();if(S.snd)beep(660,.15)};
 $("vib").onchange=function(){S.vib=this.checked;save();if(S.vib)buzz([80])};
-$("tone").onchange=function(){S.tone=this.value;save();signal(1)};
-$("tst").onclick=function(){signal(1)};
+$("tone").onchange=function(){S.tone=this.value;save();testSound()};
+$("tst").onclick=testSound;
 $("fs").onclick=function(){
  try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}
 };
