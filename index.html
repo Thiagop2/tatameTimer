@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tatame Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10233f;--fg:#f4f1ea;--mut:#9fb0c8;--card:#173055;--line:#2a4670;--acc:#f4f1ea;--on:#10233f;
+--stage:#10233f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--stage);color:var(--fg);font:16px/1.4 Barlow,system-ui,sans-serif;transition:background .4s;min-height:100vh}
+body[data-p=round]{--stage:#10233f}
+body[data-p=rest]{--stage:#4b4a1f}
+body[data-p=prep]{--stage:#5a3a0e}
+body[data-p=warn]{--stage:#7a1220}
+body[data-p=done]{--stage:#143d2b}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.stage{text-align:center;padding:18px 0 10px}
+.phase{font:700 clamp(28px,8vw,44px)/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+.time{font:700 clamp(110px,34vw,210px)/.95 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums;margin:6px 0}
+.sub{color:var(--mut);font-size:18px}
+.bar{height:8px;background:#0003;border-radius:4px;overflow:hidden;margin:14px 0}
+.bar i{display:block;height:100%;width:0;background:var(--fg);transition:width .2s linear}
+.ctl{display:flex;gap:10px;justify-content:center;margin:12px 0 22px}
+button{font:600 17px Barlow,system-ui,sans-serif;border:2px solid var(--fg);background:transparent;color:var(--fg);border-radius:10px;padding:12px 18px;cursor:pointer;min-height:48px}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+button.main{background:var(--fg);color:#10233f;flex:1;max-width:240px;font-size:22px}
+button.sm{padding:8px 12px;min-height:40px;font-size:15px}
+.panel{background:#0000002e;border:1px solid #ffffff22;border-radius:14px;padding:16px}
+.panel h2{margin:0 0 10px;font:700 22px "Barlow Condensed",sans-serif;letter-spacing:.03em}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #ffffff18}
+.row label{flex:1}
+.step{display:flex;align-items:center;gap:6px}
+.step b{min-width:64px;text-align:center;font:700 22px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.step button{width:40px;padding:0;font-size:20px}
+.tog input{width:22px;height:22px}
+select{font:600 16px Barlow,system-ui,sans-serif;background:#0000003a;color:var(--fg);border:2px solid var(--fg);border-radius:8px;padding:8px;min-height:40px}
+option{color:#10233f}
+.tot{color:var(--mut);margin-top:10px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hint{color:var(--mut);font-size:14px;text-align:center;margin-top:14px}
+body.run .panel{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-p="round">
+<main>
+ <div class="top"><span class="sub" id="rd">Pronto</span><button class="sm" id="fs" title="Tela cheia">Tela cheia</button></div>
+ <section class="stage" aria-live="polite">
+  <div class="phase" id="ph">Pronto para rolar</div>
+  <div class="time" id="tm">5:00</div>
+  <div class="sub" id="nx">6 rounds de 5:00</div>
+  <div class="bar"><i id="pb"></i></div>
+ </section>
+ <div class="ctl">
+  <button id="rs" class="sm" title="Reiniciar">Reiniciar</button>
+  <button id="go" class="main">Iniciar</button>
+  <button id="sk" class="sm" title="Pular fase">Pular</button>
+ </div>
+ <section class="panel" id="cfg">
+  <h2>Ajustes</h2>
+  <div class="presets" id="pre"></div>
+  <div id="rows"></div>
+  <div class="row"><label for="snd">Som</label><span class="tog"><input type="checkbox" id="snd"></span></div>
+  <div class="row"><label for="tone">Sinal de luta</label><span class="step"><select id="tone"><option value="bell">Sino de boxe</option><option value="gong">Gongo</option><option value="horn">Buzina de MMA</option></select><button class="sm" id="tst">Testar</button></span></div>
+  <div class="row"><label for="vib">Vibração</label><span class="tog"><input type="checkbox" id="vib"></span></div>
+  <div class="tot" id="tot"></div>
+ </section>
+ <p class="hint">Espaço = iniciar/pausar · R = reiniciar · S = pular</p>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var DEF={rounds:6,round:300,rest:60,prep:10,warn:30,snd:true,vib:true,tone:"bell"};
+var PRESETS=[
+ ["Treino 5 min",{rounds:6,round:300,rest:60,prep:10,warn:30}],
+ ["Sprint 3 min",{rounds:8,round:180,rest:30,prep:5,warn:15}],
+ ["Competição 6 min",{rounds:1,round:360,rest:0,prep:5,warn:60}],
+ ["Específico 2 min",{rounds:10,round:120,rest:20,prep:5,warn:10}]
+];
+var FIELDS=[
+ ["rounds","Rounds",1,99,1,function(v){return v}],
+ ["round","Tempo do round",15,1800,15,fmt],
+ ["rest","Descanso",0,600,5,fmt],
+ ["prep","Preparação",0,60,5,fmt],
+ ["warn","Aviso final",0,300,5,function(v){return v?fmt(v):"Off"}]
+];
+var S=load();
+var st={p:"idle",r:1,left:S.prep?0:S.round,end:0,run:false,dur:0};
+var ac=null,wl=null,tick=null;
+
+function load(){try{var j=JSON.parse(localStorage.getItem("rola"));if(j)return Object.assign({},DEF,j)}catch(e){}return Object.assign({},DEF)}
+function save(){try{localStorage.setItem("rola",JSON.stringify(S))}catch(e){}}
+function fmt(s){s=Math.max(0,Math.ceil(s));var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x}
+
+function beep(f,d,v){if(!S.snd)return;try{
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ if(ac.state==="suspended")ac.resume();
+ var o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;
+ g.gain.value=v||.25;o.connect(g);g.connect(ac.destination);
+ var t=ac.currentTime;g.gain.setValueAtTime(v||.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ o.start(t);o.stop(t+d)}catch(e){}}
+function buzz(p){if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function tone(f,t,d,type,v){var o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d+.05)}
+function strike(kind,t){
+ if(kind==="horn"){tone(220,t,.9,"sawtooth",.28);tone(233,t,.9,"sawtooth",.28);tone(110,t,.9,"square",.18);return}
+ var gong=kind==="gong",base=gong?140:900,P=gong?[1,1.5,2.02,2.76,4.1]:[1,2,2.76,5.4,8.9],d=gong?3:1.6;
+ P.forEach(function(r,i){tone(base*r,t,d/(1+i*.5),"sine",.45/(i+1))});
+}
+function signal(n){if(!S.snd)return;try{
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ if(ac.state==="suspended")ac.resume();
+ var horn=S.tone==="horn",t=ac.currentTime+.02;n=horn?Math.min(n,2):n;
+ for(var i=0;i<n;i++)strike(S.tone,t+i*(horn?1.1:.3));
+}catch(e){}}
+function startSignal(){signal(1);buzz([300])}
+function endSignal(){signal(3);buzz([200,100,200,100,200])}
+
+function setPhase(p){
+ st.p=p;
+ st.dur=p==="prep"?S.prep:p==="round"?S.round:p==="rest"?S.rest:0;
+ st.left=st.dur;st.end=Date.now()+st.dur*1000;st.warned=false;st.lastSec=-1;
+}
+function next(){
+ if(st.p==="prep"){setPhase("round");startSignal()}
+ else if(st.p==="round"){
+  if(st.r>=S.rounds){st.p="done";st.run=false;endSignal();stop()}
+  else if(S.rest>0){setPhase("rest");endSignal()}
+  else{st.r++;setPhase("round");startSignal()}
+ }else if(st.p==="rest"){st.r++;setPhase("round");startSignal()}
+ draw();
+}
+function loop(){
+ if(!st.run)return;
+ st.left=(st.end-Date.now())/1000;
+ var sec=Math.ceil(st.left);
+ if(sec!==st.lastSec){
+  st.lastSec=sec;
+  if(sec>0&&sec<=3&&st.p!=="done"){beep(660,.15,.25);buzz(60)}
+  if(st.p==="round"&&S.warn&&sec===S.warn&&S.warn<S.round&&!st.warned){st.warned=true;beep(740,.2);setTimeout(function(){beep(740,.2)},260);buzz([100,80,100])}
+ }
+ if(st.left<=0){next()}
+ draw();
+}
+function draw(){
+ var p=st.p,warn=p==="round"&&S.warn&&S.warn<S.round&&st.left<=S.warn&&st.run;
+ document.body.dataset.p=warn?"warn":(p==="idle"?"round":p);
+ document.body.classList.toggle("run",st.run||p==="done"&&false);
+ var name={idle:"Pronto para rolar",prep:"Prepare-se",round:"Rola",rest:"Descanso",done:"Treino concluído"}[p];
+ if(warn)name="Fim do round";
+ $("ph").textContent=name;
+ var t=p==="idle"?(S.prep||S.round):p==="done"?0:st.left;
+ $("tm").textContent=fmt(t);
+ $("rd").textContent=p==="idle"||p==="done"?"":"Round "+st.r+" de "+S.rounds;
+ $("nx").textContent=p==="idle"?S.rounds+" round"+(S.rounds>1?"s":"")+" de "+fmt(S.round):
+  p==="done"?S.rounds+" rounds concluídos":
+  p==="round"?(st.r<S.rounds?(S.rest?"Depois: descanso de "+fmt(S.rest):"Depois: round "+(st.r+1)):"Último round"):
+  p==="rest"?"Depois: round "+(st.r+1):"Depois: round 1";
+ $("pb").style.width=st.dur&&p!=="idle"&&p!=="done"?(100*(1-st.left/st.dur))+"%":(p==="done"?"100%":"0%");
+ $("go").textContent=st.run?"Pausar":(p==="idle"||p==="done"?"Iniciar":"Continuar");
+ document.title=st.run?fmt(st.left)+" · "+name:"Tatame Timer";
+}
+function stop(){st.run=false;clearInterval(tick);tick=null;if(wl){try{wl.release()}catch(e){}wl=null}}
+async function lock(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}}
+function toggle(){
+ if(st.run){st.run=false;st.pause=st.end-Date.now();clearInterval(tick);draw();return}
+ if(ac&&ac.state==="suspended")ac.resume();
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ if(st.p==="idle"||st.p==="done"){
+  st.r=1;
+  if(S.prep>0){setPhase("prep")}else{setPhase("round");startSignal()}
+ }else{st.end=Date.now()+st.pause}
+ st.run=true;lock();clearInterval(tick);tick=setInterval(loop,100);loop();
+}
+function reset(){stop();st.p="idle";st.r=1;st.dur=0;st.left=0;draw();document.body.classList.remove("run")}
+function skip(){if(st.p==="idle"||st.p==="done")return;next();if(!st.run&&st.p!=="done"){toggle()}}
+
+function build(){
+ var h="";
+ FIELDS.forEach(function(f){h+='<div class="row"><label>'+f[1]+'</label><span class="step"><button class="sm" data-k="'+f[0]+'" data-d="-1" aria-label="Diminuir '+f[1]+'">−</button><b id="v_'+f[0]+'"></b><button class="sm" data-k="'+f[0]+'" data-d="1" aria-label="Aumentar '+f[1]+'">+</button></span></div>'});
+ $("rows").innerHTML=h;
+ $("pre").innerHTML=PRESETS.map(function(p,i){return '<button class="sm" data-pre="'+i+'">'+p[0]+'</button>'}).join("");
+ $("snd").checked=S.snd;$("vib").checked=S.vib;$("tone").value=S.tone;
+ refresh();
+}
+function refresh(){
+ FIELDS.forEach(function(f){$("v_"+f[0]).textContent=f[5](S[f[0]])});
+ var tot=S.prep+S.rounds*S.round+(S.rounds-1)*S.rest;
+ $("tot").textContent="Duração total: "+(tot>=3600?Math.floor(tot/3600)+" h ":"")+Math.floor(tot%3600/60)+" min"+(tot%60?" "+tot%60+" s":"");
+ if(!st.run&&(st.p==="idle")){draw()}
+ save();
+}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.k){
+  var f=FIELDS.filter(function(x){return x[0]===b.dataset.k})[0];
+  S[f[0]]=Math.min(f[3],Math.max(f[2],S[f[0]]+f[4]*+b.dataset.d));
+  if(f[0]==="rest"||f[0]==="prep"||f[0]==="warn")S[f[0]]=Math.max(0,S[f[0]]);
+  refresh();
+ }else if(b.dataset.pre){
+  Object.assign(S,PRESETS[+b.dataset.pre][1]);refresh();
+ }
+});
+$("go").onclick=toggle;$("rs").onclick=reset;$("sk").onclick=skip;
+$("snd").onchange=function(){S.snd=this.checked;save();if(S.snd)beep(660,.15)};
+$("vib").onchange=function(){S.vib=this.checked;save();if(S.vib)buzz([80])};
+$("tone").onchange=function(){S.tone=this.value;save();signal(1)};
+$("tst").onclick=function(){signal(1)};
+$("fs").onclick=function(){
+ try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}
+};
+document.addEventListener("keydown",function(e){
+ if(e.target.tagName==="INPUT")return;
+ if(e.code==="Space"){e.preventDefault();toggle()}
+ else if(e.key==="r"||e.key==="R")reset();
+ else if(e.key==="s"||e.key==="S")skip();
+});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&st.run)lock()});
+build();draw();
+})();
+</script>
+</body>
+</html>
