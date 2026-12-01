@@ -2,8 +2,7 @@
 
 Cronômetro para treinos de jiu-jitsu. Você escolhe quantos rounds, quanto tempo de luta e de descanso, e o app avisa com sinal de luta quando começar e terminar cada round.
 
-## 👉 [Abrir o Tatame Timer](https://thiagop2.github.io/tatameTimer/)
-
+## 👉 [Abrir o Tatame Timer](https://SEU-USUARIO.github.io/TatameTimer/)
 
 Funciona direto no navegador do celular ou do computador. Não precisa instalar nada, criar conta ou ter internet depois de aberto.
 
@@ -43,7 +42,7 @@ Embaixo dos ajustes você vê a **duração total** do treino. Seus ajustes fica
 ## Durante o treino
 
 - O sinal de luta toca no início do round. No fim, ele toca três vezes.
-- Os 3 últimos segundos de cada fase têm bipes curtos.
+- Bipes curtos fazem a contagem: nos 5 últimos segundos antes de cada início de luta (preparação e descanso) e nos 3 últimos segundos do fim do round.
 - A cor da tela muda conforme a fase, para você ver de longe:
   - **Azul:** rolando
   - **Vermelho:** fim do round
@@ -64,7 +63,7 @@ No computador, também dá para usar o teclado: `Espaço` inicia ou pausa, `R` r
 ## Problemas comuns
 
 **Não toca som.**
-Confira o volume e, no iPhone, se o modo silencioso está desligado. Veja também se a opção **Som** está ligada nos ajustes.
+Confira o volume do aparelho e se a opção **Som** está ligada nos ajustes. O app foi preparado para tocar mesmo com o celular no modo silencioso, seguindo o volume. Se mesmo assim não tocar no iPhone, desligue o modo silencioso e toque em **Testar** de novo.
 
 **A tela apagou durante o treino.**
 Algumas configurações de economia de bateria impedem o app de manter a tela ligada. Desative a economia de bateria ou aumente o tempo de tela ligada nas configurações do celular.
